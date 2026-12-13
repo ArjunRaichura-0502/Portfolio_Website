@@ -1,0 +1,123 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Aurora sign-up and private user profile stored in an owner-isolated private document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the owner path variable.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "firstName": {
+          "type": "string",
+          "description": "User first name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "lastName": {
+          "type": "string",
+          "description": "User last name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Authenticated user email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "Optional date of birth (YYYY-MM-DD).",
+          "maxLength": 20
+        },
+        "locationAddress": {
+          "type": "string",
+          "description": "Resolved Google Maps formatted address or city.",
+          "maxLength": 300
+        },
+        "locationCity": {
+          "type": "string",
+          "description": "City resolved from Google Maps.",
+          "maxLength": 120
+        },
+        "locationRegion": {
+          "type": "string",
+          "description": "State or region resolved from Google Maps.",
+          "maxLength": 120
+        },
+        "locationCountry": {
+          "type": "string",
+          "description": "Country resolved from Google Maps.",
+          "maxLength": 120
+        },
+        "bio": {
+          "type": "string",
+          "description": "Private personal bio.",
+          "maxLength": 500
+        },
+        "avatarPreset": {
+          "type": "string",
+          "description": "Selected preset style or custom avatar mode.",
+          "maxLength": 40
+        },
+        "avatarBg": {
+          "type": "string",
+          "description": "Avatar backdrop palette key.",
+          "maxLength": 32
+        },
+        "avatarIcon": {
+          "type": "string",
+          "description": "Avatar emblem or motif key.",
+          "maxLength": 32
+        },
+        "sharingConsent": {
+          "type": "boolean",
+          "description": "Explicit opt-in permission to share details; strictly false by default."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["password", "google", "github"],
+          "description": "Authentication provider used for registration."
+        },
+        "activePhase": {
+          "type": "integer",
+          "description": "Current onboarding phase (1, 2, or 3)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "firstName",
+        "lastName",
+        "email",
+        "provider",
+        "activePhase",
+        "sharingConsent",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-only private user profile document storing PII (name, email, DOB, location, bio, avatar, and privacy consent)."
+    }
+  }
+}

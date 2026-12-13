@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'firstName',
+          'lastName',
+          'email',
+          'provider',
+          'activePhase',
+          'sharingConsent',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'firstName',
+          'lastName',
+          'email',
+          'dateOfBirth',
+          'locationAddress',
+          'locationCity',
+          'locationRegion',
+          'locationCountry',
+          'bio',
+          'avatarPreset',
+          'avatarBg',
+          'avatarIcon',
+          'sharingConsent',
+          'provider',
+          'activePhase',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.firstName is string
+        && data.firstName.size() >= 1
+        && data.firstName.size() <= 80
+        && data.lastName is string
+        && data.lastName.size() >= 1
+        && data.lastName.size() <= 80
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.provider is string
+        && data.provider in ['password', 'google', 'github']
+        && data.activePhase is int
+        && data.activePhase >= 1
+        && data.activePhase <= 3
+        && data.sharingConsent is bool
+        && isOptionalBoundedString(data, 'dateOfBirth', 20)
+        && isOptionalBoundedString(data, 'locationAddress', 300)
+        && isOptionalBoundedString(data, 'locationCity', 120)
+        && isOptionalBoundedString(data, 'locationRegion', 120)
+        && isOptionalBoundedString(data, 'locationCountry', 120)
+        && isOptionalBoundedString(data, 'bio', 500)
+        && isOptionalBoundedString(data, 'avatarPreset', 40)
+        && isOptionalBoundedString(data, 'avatarBg', 32)
+        && isOptionalBoundedString(data, 'avatarIcon', 32)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // PII-isolated private profile document (strictly owner-only read/write, never shared or listable)
+    match /users/{userId}/private/{profileId} {
+      allow get: if isValidId(userId) && isValidId(profileId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && profileId == 'profile'
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().sharingConsent == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && profileId == 'profile'
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'firstName',
+          'lastName',
+          'dateOfBirth',
+          'locationAddress',
+          'locationCity',
+          'locationRegion',
+          'locationCountry',
+          'bio',
+          'avatarPreset',
+          'avatarBg',
+          'avatarIcon',
+          'sharingConsent',
+          'activePhase',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId)
+        && profileId == 'profile'
+        && isVerified()
+        && isOwner(userId);
+    }
+  }
+}
