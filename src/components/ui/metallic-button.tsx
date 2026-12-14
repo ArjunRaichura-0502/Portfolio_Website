@@ -295,11 +295,6 @@ interface MetallicShaderUniforms {
   shiftBlue: number;
 }
 
-const DEFAULT_MIN_PIXEL_RATIO = 2;
-const DEFAULT_MAX_PIXEL_COUNT = 1920 * 1080 * 4;
-const MAX_ACTIVE_WEBGL_CONTEXTS = 8;
-let activeWebGlContexts = 0;
-
 export function parseColor(value: string): [number, number, number, number] {
   const fallback: [number, number, number, number] = [1, 1, 1, 1];
   if (typeof value !== 'string') return fallback;
@@ -337,35 +332,36 @@ function createShader(gl: WebGL2RenderingContext, type: number, source: string) 
   return shader;
 }
 
-class MetallicShaderMount {
+/**
+ * Single shared offscreen WebGL2 shader engine across ALL MetallicButtons in the app.
+ * Stamps crisp iridescent liquid-metal shader rims onto lightweight per-button 2D canvases
+ * on mount/resize/uniform changes, and animates strictly while hovered/clicked — eliminating
+ * multiple competing WebGL2 contexts and idle 60fps RAF loops.
+ */
+class SharedMetallicShaderEngine {
+  private static instance: SharedMetallicShaderEngine | null = null;
+  private canvas: HTMLCanvasElement | null = null;
   private gl: WebGL2RenderingContext | null = null;
   private program: WebGLProgram | null = null;
-  private canvas: HTMLCanvasElement | null = null;
-  private parent: HTMLElement;
   private locations: Record<string, WebGLUniformLocation | null> = {};
-  private rafId: number | null = null;
-  private lastRenderTime = 0;
-  private currentFrame = 0;
-  private speed: number;
-  private uniforms: MetallicShaderUniforms;
-  private renderScale = 1;
-  private resolutionChanged = true;
-  private resizeObserver: ResizeObserver | null = null;
-  private intersectionObserver: IntersectionObserver | null = null;
-  private isInViewport = true;
-  private disposed = false;
+  private initialized = false;
+  private failed = false;
 
-  constructor(
-    parent: HTMLElement,
-    uniforms: MetallicShaderUniforms,
-    speed: number
-  ) {
-    this.parent = parent;
-    this.uniforms = uniforms;
-    this.speed = speed;
+  static getInstance(): SharedMetallicShaderEngine {
+    if (!SharedMetallicShaderEngine.instance) {
+      SharedMetallicShaderEngine.instance = new SharedMetallicShaderEngine();
+    }
+    return SharedMetallicShaderEngine.instance;
+  }
 
-    if (activeWebGlContexts >= MAX_ACTIVE_WEBGL_CONTEXTS) {
-      return;
+  private ensureInit(): boolean {
+    if (this.failed) return false;
+    if (this.initialized) return Boolean(this.gl && this.program && this.canvas);
+    this.initialized = true;
+
+    if (typeof document === 'undefined') {
+      this.failed = true;
+      return false;
     }
 
     const canvas = document.createElement('canvas');
@@ -373,17 +369,26 @@ class MetallicShaderMount {
       antialias: true,
       premultipliedAlpha: true,
       alpha: true,
+      preserveDrawingBuffer: true,
     });
     if (!gl) {
-      return;
+      this.failed = true;
+      return false;
     }
 
     const vertex = createShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
     const fragment = createShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-    if (!vertex || !fragment) return;
+    if (!vertex || !fragment) {
+      this.failed = true;
+      return false;
+    }
 
     const program = gl.createProgram();
-    if (!program) return;
+    if (!program) {
+      this.failed = true;
+      return false;
+    }
+
     gl.attachShader(program, vertex);
     gl.attachShader(program, fragment);
     gl.linkProgram(program);
@@ -391,14 +396,9 @@ class MetallicShaderMount {
     gl.deleteShader(fragment);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       gl.deleteProgram(program);
-      return;
+      this.failed = true;
+      return false;
     }
-
-    activeWebGlContexts += 1;
-    this.canvas = canvas;
-    parent.prepend(canvas);
-    this.gl = gl;
-    this.program = program;
 
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -413,18 +413,6 @@ class MetallicShaderMount {
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-    this.cacheLocations();
-    this.setupObservers();
-    this.handleResize();
-    this.renderFrame(performance.now());
-    if (speed !== 0) this.requestRender();
-  }
-
-  private cacheLocations() {
-    const gl = this.gl;
-    const program = this.program;
-    if (!gl || !program) return;
 
     const names = [
       'u_time',
@@ -452,70 +440,63 @@ class MetallicShaderMount {
     for (const name of names) {
       this.locations[name] = gl.getUniformLocation(program, name);
     }
+
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.gl = null;
+      this.program = null;
+      this.initialized = false;
+    });
+
+    this.canvas = canvas;
+    this.gl = gl;
+    this.program = program;
+    return true;
   }
 
-  private setupObservers() {
-    this.resizeObserver = new ResizeObserver(() => this.handleResize());
-    this.resizeObserver.observe(this.parent);
-
-    if (typeof IntersectionObserver !== 'undefined') {
-      this.intersectionObserver = new IntersectionObserver(([entry]) => {
-        this.isInViewport = entry?.isIntersecting ?? true;
-        if (this.isInViewport && this.speed !== 0) this.requestRender();
-      });
-      this.intersectionObserver.observe(this.parent);
-    }
-  }
-
-  private handleResize = () => {
+  stampTo(
+    targetCanvas: HTMLCanvasElement,
+    widthPx: number,
+    heightPx: number,
+    renderScale: number,
+    uniforms: MetallicShaderUniforms,
+    phaseSeconds: number
+  ): boolean {
+    if (!this.ensureInit()) return false;
     const gl = this.gl;
-    const canvas = this.canvas;
-    if (!gl || !canvas || this.disposed) return;
+    const program = this.program;
+    const offscreen = this.canvas;
+    if (!gl || !program || !offscreen) return false;
 
-    const width = this.parent.clientWidth;
-    const height = this.parent.clientHeight;
-    if (width === 0 || height === 0) return;
-
-    const dpr = Math.max(1, window.devicePixelRatio);
-    const targetRenderScale = Math.max(dpr, DEFAULT_MIN_PIXEL_RATIO);
-    const targetPixelWidth = Math.round(width) * targetRenderScale;
-    const targetPixelHeight = Math.round(height) * targetRenderScale;
-
-    const headroom =
-      Math.sqrt(DEFAULT_MAX_PIXEL_COUNT) /
-      Math.sqrt(targetPixelWidth * targetPixelHeight);
-    const clamp = Math.min(1, headroom);
-    const newWidth = Math.round(targetPixelWidth * clamp);
-    const newHeight = Math.round(targetPixelHeight * clamp);
-
-    if (canvas.width === newWidth && canvas.height === newHeight) {
-      return;
+    const w = Math.max(2, widthPx);
+    const h = Math.max(2, heightPx);
+    if (offscreen.width !== w || offscreen.height !== h) {
+      offscreen.width = w;
+      offscreen.height = h;
+    }
+    if (targetCanvas.width !== w || targetCanvas.height !== h) {
+      targetCanvas.width = w;
+      targetCanvas.height = h;
     }
 
-    canvas.width = newWidth;
-    canvas.height = newHeight;
-    this.renderScale = newWidth / Math.round(width);
-    this.resolutionChanged = true;
-    gl.viewport(0, 0, newWidth, newHeight);
-    this.renderFrame(performance.now());
-  };
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(program);
 
-  private pushUniforms() {
-    const gl = this.gl;
-    if (!gl) return;
-
-    const u = this.uniforms;
-    gl.uniform4fv(this.locations.u_colorBack ?? null, parseColor(u.colorBack));
-    gl.uniform4fv(this.locations.u_colorTint ?? null, parseColor(u.colorTint));
-    gl.uniform1f(this.locations.u_repetition ?? null, u.repetition);
-    gl.uniform1f(this.locations.u_softness ?? null, u.softness);
-    gl.uniform1f(this.locations.u_angle ?? null, u.angle);
-    gl.uniform1f(this.locations.u_distortion ?? null, u.distortion);
-    gl.uniform1f(this.locations.u_shiftRed ?? null, u.shiftRed);
-    gl.uniform1f(this.locations.u_shiftBlue ?? null, u.shiftBlue);
+    gl.uniform1f(this.locations.u_time ?? null, phaseSeconds);
+    gl.uniform2f(this.locations.u_resolution ?? null, w, h);
+    gl.uniform1f(this.locations.u_pixelRatio ?? null, renderScale);
+    gl.uniform4fv(this.locations.u_colorBack ?? null, parseColor(uniforms.colorBack));
+    gl.uniform4fv(this.locations.u_colorTint ?? null, parseColor(uniforms.colorTint));
+    gl.uniform1f(this.locations.u_repetition ?? null, uniforms.repetition);
+    gl.uniform1f(this.locations.u_softness ?? null, uniforms.softness);
+    gl.uniform1f(this.locations.u_angle ?? null, uniforms.angle);
+    gl.uniform1f(this.locations.u_distortion ?? null, uniforms.distortion);
+    gl.uniform1f(this.locations.u_shiftRed ?? null, uniforms.shiftRed);
+    gl.uniform1f(this.locations.u_shiftBlue ?? null, uniforms.shiftBlue);
     gl.uniform1f(this.locations.u_contour ?? null, 0);
-
-    gl.uniform1f(this.locations.u_scale ?? null, u.scale);
+    gl.uniform1f(this.locations.u_scale ?? null, uniforms.scale);
     gl.uniform1f(this.locations.u_fit ?? null, 1);
     gl.uniform1f(this.locations.u_rotation ?? null, 0);
     gl.uniform1f(this.locations.u_offsetX ?? null, 0.1);
@@ -524,67 +505,110 @@ class MetallicShaderMount {
     gl.uniform1f(this.locations.u_originY ?? null, 0.5);
     gl.uniform1f(this.locations.u_worldWidth ?? null, 0);
     gl.uniform1f(this.locations.u_worldHeight ?? null, 0);
-  }
-
-  private renderFrame = (currentTime: number) => {
-    const gl = this.gl;
-    const canvas = this.canvas;
-    if (!gl || !canvas || !this.program || this.disposed) return;
-
-    const dt = currentTime - this.lastRenderTime;
-    this.lastRenderTime = currentTime;
-    if (this.speed !== 0 && this.isInViewport) {
-      this.currentFrame += dt * this.speed;
-    }
-
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(this.program);
-
-    gl.uniform1f(this.locations.u_time ?? null, this.currentFrame * 1e-3);
-    if (this.resolutionChanged) {
-      gl.uniform2f(
-        this.locations.u_resolution ?? null,
-        canvas.width,
-        canvas.height
-      );
-      gl.uniform1f(this.locations.u_pixelRatio ?? null, this.renderScale);
-      this.resolutionChanged = false;
-    }
-    this.pushUniforms();
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    if (this.speed !== 0 && this.isInViewport) {
-      this.requestRender();
-    } else {
-      this.rafId = null;
+    const ctx2d = targetCanvas.getContext('2d');
+    if (!ctx2d) return false;
+    ctx2d.clearRect(0, 0, w, h);
+    ctx2d.drawImage(offscreen, 0, 0, w, h);
+    return true;
+  }
+}
+
+class MetallicShaderMount {
+  private canvas: HTMLCanvasElement;
+  private parent: HTMLElement;
+  private rafId: number | null = null;
+  private lastRenderTime = 0;
+  private phaseSeconds = 0.85;
+  private speed = 0;
+  private interactive = false;
+  private uniforms: MetallicShaderUniforms;
+  private widthPx = 0;
+  private heightPx = 0;
+  private renderScale = 1;
+  private resizeObserver: ResizeObserver | null = null;
+  private disposed = false;
+
+  constructor(
+    parent: HTMLElement,
+    uniforms: MetallicShaderUniforms,
+    _initialSpeed: number
+  ) {
+    this.parent = parent;
+    this.uniforms = uniforms;
+    this.canvas = document.createElement('canvas');
+    parent.prepend(this.canvas);
+    this.setupObservers();
+    this.handleResize();
+  }
+
+  private setupObservers() {
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.parent);
     }
+  }
+
+  private handleResize = () => {
+    if (this.disposed) return;
+    const width = this.parent.clientWidth;
+    const height = this.parent.clientHeight;
+    if (width === 0 || height === 0) return;
+
+    const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    const nextW = Math.round(width * dpr);
+    const nextH = Math.round(height * dpr);
+    if (nextW === this.widthPx && nextH === this.heightPx) return;
+
+    this.widthPx = nextW;
+    this.heightPx = nextH;
+    this.renderScale = dpr;
+    this.drawOnce();
   };
 
-  private requestRender = () => {
-    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
-    this.rafId = requestAnimationFrame(this.renderFrame);
+  private drawOnce() {
+    if (this.disposed || this.widthPx === 0 || this.heightPx === 0) return;
+    SharedMetallicShaderEngine.getInstance().stampTo(
+      this.canvas,
+      this.widthPx,
+      this.heightPx,
+      this.renderScale,
+      this.uniforms,
+      this.phaseSeconds
+    );
+  }
+
+  private tick = (now: number) => {
+    if (this.disposed || !this.interactive) {
+      this.rafId = null;
+      return;
+    }
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastRenderTime) * 1e-3));
+    this.lastRenderTime = now;
+    this.phaseSeconds += dt * this.speed;
+    this.drawOnce();
+    this.rafId = requestAnimationFrame(this.tick);
   };
 
-  setSpeed(speed: number) {
+  setInteractiveSpeed(active: boolean, speed: number) {
     this.speed = speed;
-    if (!this.gl) return;
-    if (speed === 0) {
+    this.interactive = active && speed !== 0;
+    if (!this.interactive) {
       if (this.rafId !== null) cancelAnimationFrame(this.rafId);
       this.rafId = null;
-      this.renderFrame(performance.now());
       return;
     }
     if (this.rafId === null) {
       this.lastRenderTime = performance.now();
-      this.requestRender();
+      this.rafId = requestAnimationFrame(this.tick);
     }
   }
 
   setUniforms(uniforms: Partial<MetallicShaderUniforms>) {
     this.uniforms = { ...this.uniforms, ...uniforms };
-    if (this.gl && this.rafId === null) this.renderFrame(performance.now());
+    if (this.rafId === null) this.drawOnce();
   }
 
   dispose() {
@@ -593,16 +617,7 @@ class MetallicShaderMount {
     this.rafId = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
-    this.intersectionObserver?.disconnect();
-    this.intersectionObserver = null;
-    if (this.gl && this.program) {
-      this.gl.deleteProgram(this.program);
-      activeWebGlContexts = Math.max(0, activeWebGlContexts - 1);
-    }
-    this.gl = null;
-    this.program = null;
-    this.canvas?.remove();
-    this.canvas = null;
+    this.canvas.remove();
   }
 }
 
@@ -632,16 +647,16 @@ function usePrefersReducedMotion() {
   );
 }
 
-const SETTLE = 'transition-all duration-800 ease-[cubic-bezier(0.34,1.56,0.64,1)]';
+const SETTLE = 'transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]';
 const SHADOW_SHIFT =
   'transition-[box-shadow] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]';
 
 const RIM_PRESSED =
   'shadow-[0px_0px_0px_1px_rgba(0,0,0,0.5),0px_1px_2px_0px_rgba(0,0,0,0.3)]';
 const RIM_HOVERED =
-  'shadow-[0px_0px_0px_1px_rgba(0,0,0,0.4),0px_12px_6px_0px_rgba(0,0,0,0.05),0px_8px_5px_0px_rgba(0,0,0,0.1),0px_4px_4px_0px_rgba(0,0,0,0.15),0px_1px_2px_0px_rgba(0,0,0,0.2)]';
+  'shadow-[0px_0px_0px_1px_rgba(0,0,0,0.4),0px_10px_8px_0px_rgba(0,0,0,0.12),0px_4px_4px_0px_rgba(0,0,0,0.15)]';
 const RIM_RESTING =
-  'shadow-[0px_0px_0px_1px_rgba(0,0,0,0.3),0px_16px_12px_0px_rgba(0,0,0,0.08),0px_8px_8px_0px_rgba(0,0,0,0.12),0px_2px_5px_0px_rgba(0,0,0,0.15)]';
+  'shadow-[0px_0px_0px_1px_rgba(0,0,0,0.3),0px_8px_8px_0px_rgba(0,0,0,0.12),0px_2px_5px_0px_rgba(0,0,0,0.15)]';
 const FACE_PRESSED =
   'shadow-[inset_0px_2px_4px_rgba(0,0,0,0.4),inset_0px_1px_2px_rgba(0,0,0,0.3)]';
 
@@ -735,8 +750,6 @@ export function MetallicButton({
     shiftRed: redFringe,
     shiftBlue: blueFringe,
   });
-  const idleSpeedRef = useRef(idleSpeed);
-  const reducedMotionRef = useRef(reducedMotion);
   uniformsRef.current = {
     colorBack: baseColor,
     colorTint: sheenColor,
@@ -748,8 +761,6 @@ export function MetallicButton({
     shiftRed: redFringe,
     shiftBlue: blueFringe,
   };
-  idleSpeedRef.current = idleSpeed;
-  reducedMotionRef.current = reducedMotion;
 
   const isIcon = viewMode === 'icon' || size === 'icon';
 
@@ -851,15 +862,8 @@ export function MetallicButton({
             opacity: 0;
           }
         }
-        @keyframes metallic-fallback-sheen {
-          0% { background-position: 0% 50%; }
-          50% { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
-        }
         .metallic-fallback-rim {
-          background: linear-gradient(115deg, #1b1b24 0%, #c4b5fd 22%, #38bdf8 36%, #ffffff 50%, #4922e5 68%, #16161d 100%);
-          background-size: 260% 260%;
-          animation: metallic-fallback-sheen 7s ease infinite;
+          background: linear-gradient(115deg, #1b1b24 0%, #c4b5fd 22%, #38bdf8 38%, #ffffff 50%, #4922e5 70%, #16161d 100%);
         }
       `;
       document.head.appendChild(style);
@@ -870,7 +874,7 @@ export function MetallicButton({
     mount.current = new MetallicShaderMount(
       surfaceRef.current,
       uniformsRef.current,
-      reducedMotionRef.current ? 0 : idleSpeedRef.current
+      0
     );
 
     return () => {
@@ -885,24 +889,22 @@ export function MetallicButton({
 
   useEffect(() => {
     if (reducedMotion) {
-      mount.current?.setSpeed(0);
-      return;
+      mount.current?.setInteractiveSpeed(false, 0);
     }
-    if (!isHoveredRef.current) mount.current?.setSpeed(idleSpeed);
-  }, [idleSpeed, reducedMotion]);
+  }, [reducedMotion]);
 
   const handleMouseEnter = () => {
     if (disabled) return;
     setIsHovered(true);
     isHoveredRef.current = true;
-    if (!reducedMotion) mount.current?.setSpeed(hoverSpeed);
+    if (!reducedMotion) mount.current?.setInteractiveSpeed(true, hoverSpeed);
   };
 
   const handleMouseLeave = () => {
     setIsHovered(false);
     isHoveredRef.current = false;
     setIsPressed(false);
-    if (!reducedMotion) mount.current?.setSpeed(idleSpeed);
+    mount.current?.setInteractiveSpeed(false, idleSpeed);
   };
 
   const handleInteract = (e: React.MouseEvent<HTMLElement>) => {
@@ -911,10 +913,13 @@ export function MetallicButton({
       return;
     }
     if (mount.current && !reducedMotion) {
-      mount.current.setSpeed(clickSpeed);
+      mount.current.setInteractiveSpeed(true, clickSpeed);
       setTimeout(() => {
-        mount.current?.setSpeed(isHoveredRef.current ? hoverSpeed : idleSpeed);
-      }, 300);
+        mount.current?.setInteractiveSpeed(
+          isHoveredRef.current,
+          isHoveredRef.current ? hoverSpeed : idleSpeed
+        );
+      }, 280);
     }
 
     if (triggerRef.current && !reducedMotion) {
@@ -971,7 +976,6 @@ export function MetallicButton({
         <div
           className={`relative transform-3d ${sizeMap.shell} ${fullWidth ? 'w-full' : ''} ${isIcon ? 'w-9' : ''}`}
         >
-          {/* Invisible sizing spacer so liquid rim + face automatically hug arbitrary text/icon width */}
           <div
             aria-hidden="true"
             className={`invisible inline-flex items-center justify-center gap-2 whitespace-nowrap ${sizeMap.shell} ${sizeMap.pad} ${sizeMap.text} ${fullWidth ? 'w-full' : ''}`}
@@ -979,21 +983,18 @@ export function MetallicButton({
             {content}
           </div>
 
-          {/* 3D Floating Label Layer */}
           <div
             className={`pointer-events-none absolute inset-0 z-30 flex translate-z-5 items-center justify-center gap-1.5 transform-3d px-3`}
           >
             {content}
           </div>
 
-          {/* Inner Metallic Face Layer */}
           <div
             className={`pointer-events-none absolute inset-[2px] z-20 translate-z-2.5 transform-3d rounded-full ${sizeMap.faceGradient} ${SHADOW_SHIFT} ${pressShift} ${SETTLE} ${
               isPressed && !disabled ? FACE_PRESSED : 'shadow-none'
             }`}
           />
 
-          {/* Outer Liquid Metallic Shader Rim */}
           <div
             className={`pointer-events-none absolute inset-0 z-10 translate-z-0 transform-3d ${pressShift} ${SETTLE}`}
           >
@@ -1005,7 +1006,6 @@ export function MetallicButton({
             </div>
           </div>
 
-          {/* Interactive Trigger Layer */}
           {href ? (
             <a
               ref={(el) => {

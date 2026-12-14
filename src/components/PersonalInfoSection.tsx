@@ -1,5 +1,6 @@
 import { Download, Eye, FileText, Trash2, Upload, X } from 'lucide-react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import {
   formatFileSize,
@@ -103,7 +104,7 @@ export function PersonalInfoSection() {
   return (
     <section
       id="personal-info"
-      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/80 dark:bg-[#050812]/58 backdrop-blur-md bg-arch-dots"
+      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/92 dark:bg-[#050812]/82 bg-arch-dots"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
@@ -236,43 +237,48 @@ export function PersonalInfoSection() {
         </div>
       </div>
 
-      {previewOpen && resume && isPdf && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="resume-preview-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
-          onClick={() => setPreviewOpen(false)}
-        >
+      {previewOpen &&
+        resume &&
+        isPdf &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="w-full max-w-4xl h-[85vh] metallic-frame"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="resume-preview-title"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
+            onClick={() => setPreviewOpen(false)}
           >
-            <div className="w-full h-full metallic-frame-inner flex flex-col overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
-              <h3
-                id="resume-preview-title"
-                className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100 truncate"
-              >
-                {resume.fileName}
-              </h3>
-              <MetallicButton
-                size="icon"
-                viewMode="icon"
-                onClick={() => setPreviewOpen(false)}
-                ariaLabel="Close resume preview"
-                icon={<X className="w-4 h-4 text-white" />}
-              />
+            <div
+              className="w-full max-w-4xl h-[85vh] metallic-frame"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-full h-full metallic-frame-inner flex flex-col overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+                  <h3
+                    id="resume-preview-title"
+                    className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100 truncate"
+                  >
+                    {resume.fileName}
+                  </h3>
+                  <MetallicButton
+                    size="icon"
+                    viewMode="icon"
+                    onClick={() => setPreviewOpen(false)}
+                    ariaLabel="Close resume preview"
+                    icon={<X className="w-4 h-4 text-white" />}
+                  />
+                </div>
+                <iframe
+                  title={`Preview of ${resume.fileName}`}
+                  src={resume.dataUrl}
+                  className="w-full flex-1 bg-slate-50 dark:bg-[#090B10]"
+                />
+              </div>
             </div>
-            <iframe
-              title={`Preview of ${resume.fileName}`}
-              src={resume.dataUrl}
-              className="w-full flex-1 bg-slate-50 dark:bg-[#090B10]"
-            />
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

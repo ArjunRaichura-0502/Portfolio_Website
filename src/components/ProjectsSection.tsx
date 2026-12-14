@@ -9,7 +9,7 @@ export function ProjectsSection() {
   return (
     <section
       id="projects"
-      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/80 dark:bg-[#050812]/58 backdrop-blur-md"
+      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/92 dark:bg-[#050812]/82"
     >
       <ParallaxHorizon speed={-0.6} className="opacity-20 dark:opacity-40">
         <GlowHorizonFM variant="bottom" />

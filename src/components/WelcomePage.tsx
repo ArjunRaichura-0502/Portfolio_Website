@@ -39,14 +39,15 @@ export function WelcomePage({
         <GlowHorizonFM variant="bottom" />
       </ParallaxHorizon>
 
-      <ParallaxLayer speed={0.24} rangePx={30} className="relative z-10 w-full max-w-2xl">
+      <ParallaxLayer speed={0.18} rangePx={20} className="relative z-10 w-full max-w-2xl">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full rounded-3xl border border-white/15 bg-[#050811]/68 backdrop-blur-xl p-7 sm:p-11 shadow-2xl space-y-8"
+          className="metallic-frame"
         >
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/10">
+          <div className="metallic-frame-inner p-7 sm:p-11 space-y-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-5 metallic-divider">
           <div className="inline-flex items-center gap-2 font-mono-tabular text-xs tracking-wider text-sky-300">
             <Terminal className="w-4 h-4" aria-hidden="true" />
             <span>{WELCOME_GATE_CONTENT.eyebrow}</span>
@@ -73,7 +74,7 @@ export function WelcomePage({
           </blockquote>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5 text-xs sm:text-sm font-mono-tabular text-slate-300 space-y-1">
+        <div className="rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3.5 text-xs sm:text-sm font-mono-tabular text-slate-300 space-y-1">
           <p>
             <span className="text-sky-300">def</span>{' '}
             <span className="text-white">welcome_visitor</span>(guest=
@@ -116,6 +117,7 @@ export function WelcomePage({
             icon={<LogOut className="w-3.5 h-3.5 text-slate-200" aria-hidden="true" />}
           />
         </div>
+          </div>
         </motion.div>
       </ParallaxLayer>
     </main>

@@ -82,6 +82,7 @@ const SHOWCASE_CARDS = [
 
 const SECTION_LINKS = [
   { label: 'Welcome & Gratitude', href: '#welcome-gratitude' },
+  { label: '3D Cylinder Reel', href: '#cylinder-carousel' },
   { label: 'Datasets', href: '#datasets' },
   { label: 'Activities & Ops', href: '#extracurricular' },
   { label: 'Hobbies', href: '#hobbies' },
@@ -94,12 +95,12 @@ export function Navbar({
   onOpenProfile,
 }: NavbarProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [activeDiscoverIdx, setActiveDiscoverIdx] = useState(0);
 
   const headerRef = useRef<HTMLElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const ddRef = useRef<HTMLDivElement | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const triggerRefs = useRef<Record<MenuId, HTMLButtonElement | null>>({
     discover: null,
     showcase: null,
@@ -116,23 +117,45 @@ export function Navbar({
 
   useEffect(() => {
     let rafId = 0;
+    let docHeight = Math.max(
+      1,
+      document.documentElement.scrollHeight - window.innerHeight
+    );
+
+    const refreshDocHeight = () => {
+      docHeight = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+    };
+
     const updateProgress = () => {
-      const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
-      setScrollProgress(ratio);
+      rafId = 0;
+      const ratio = Math.min(1, Math.max(0, window.scrollY / docHeight));
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
     };
 
     const onScroll = () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) return;
       rafId = requestAnimationFrame(updateProgress);
     };
 
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(refreshDocHeight)
+        : null;
+    ro?.observe(document.documentElement);
+
     updateProgress();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', refreshDocHeight, { passive: true });
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      ro?.disconnect();
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', refreshDocHeight);
     };
   }, []);
 
@@ -298,7 +321,7 @@ export function Navbar({
     <header
       ref={headerRef}
       id="header"
-      className="nav-font sticky top-0 z-40 metallic-divider bg-white/86 dark:bg-[#04060B]/78 backdrop-blur-lg transition-colors duration-200"
+      className="nav-font fixed top-0 left-0 right-0 z-50 metallic-divider bg-white/97 dark:bg-[#04060B]/96 transition-colors duration-200"
     >
       <div className="nav-bar gap-4 min-[861px]:gap-8">
         {/* Zone 1: Minimal Cosmic-Peak Brand Emblem & Wordmark */}
@@ -663,8 +686,9 @@ export function Navbar({
       {/* Smooth compositor-only reading scroll progress hairline */}
       <div aria-hidden="true" className="h-[2px] w-full bg-transparent overflow-hidden">
         <div
-          className="h-full w-full bg-[#2563EB] dark:bg-sky-300/80 origin-left transition-transform duration-75"
-          style={{ transform: `scaleX(${scrollProgress})` }}
+          ref={progressBarRef}
+          className="h-full w-full bg-[#2563EB] dark:bg-sky-300/80 origin-left will-change-transform"
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
 

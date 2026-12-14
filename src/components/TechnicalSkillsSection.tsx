@@ -7,7 +7,7 @@ export function TechnicalSkillsSection() {
   return (
     <section
       id="skills"
-      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/80 dark:bg-[#080E1C]/62 backdrop-blur-md bg-arch-diagonal"
+      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/92 dark:bg-[#080E1C]/84 bg-arch-diagonal"
     >
       <ParallaxHorizon speed={-0.6} className="opacity-15 dark:opacity-35">
         <GlowHorizonFM variant="left" />

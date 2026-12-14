@@ -66,7 +66,7 @@ export function ContactSection() {
   return (
     <section
       id="contact"
-      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/80 dark:bg-[#050812]/60 backdrop-blur-md bg-contact-wash"
+      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/92 dark:bg-[#050812]/82 bg-contact-wash"
     >
       <ParallaxHorizon speed={-0.6} className="opacity-20 dark:opacity-45">
         <GlowHorizonFM variant="bottom" />

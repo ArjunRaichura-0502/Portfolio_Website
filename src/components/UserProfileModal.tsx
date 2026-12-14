@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { authFetch, syncAuroraUserProfile } from '../firebase';
 import {
   AVATAR_BG_OPTIONS,
@@ -222,7 +223,7 @@ export function UserProfileModal({
     ]
   );
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   const fullName = `${firstName} ${lastName}`.trim() || user.displayName || 'Aurora Member';
   const cfg = resolveAvatarConfig({ avatarPreset, avatarBg, avatarIcon });
@@ -234,7 +235,7 @@ export function UserProfileModal({
         ? 'GitHub OAuth'
         : 'Email Auth';
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -244,11 +245,12 @@ export function UserProfileModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#090F1E] shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[90vh] metallic-frame"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="w-full max-h-[calc(90vh-4px)] flex flex-col metallic-frame-inner overflow-hidden">
         {/* Header */}
-        <div className="relative overflow-hidden px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-4 bg-slate-50/70 dark:bg-[#050812]/80">
+        <div className="relative overflow-hidden px-5 sm:px-6 py-4 metallic-divider flex items-center justify-between gap-4 bg-slate-50/70 dark:bg-[#050812]/80">
           <GlowHorizonFM variant="top" className="opacity-25 dark:opacity-50" />
           <div className="relative z-10 flex items-center gap-3.5 min-w-0">
             <UserAvatar
@@ -668,7 +670,9 @@ export function UserProfileModal({
             />
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

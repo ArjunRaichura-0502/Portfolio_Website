@@ -12,7 +12,7 @@ export function ExtracurricularSection() {
   return (
     <section
       id="extracurricular"
-      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/80 dark:bg-[#050812]/58 backdrop-blur-md bg-hero-glow"
+      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/92 dark:bg-[#050812]/82 bg-hero-glow"
     >
       <ParallaxHorizon speed={-0.6} className="opacity-15 dark:opacity-35">
         <GlowHorizonFM variant="left" />
@@ -125,7 +125,7 @@ export function HobbiesSection() {
   return (
     <section
       id="hobbies"
-      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/80 dark:bg-[#080E1C]/62 backdrop-blur-md"
+      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/92 dark:bg-[#080E1C]/84"
     >
       <ParallaxHorizon speed={-0.6} className="opacity-15 dark:opacity-35">
         <GlowHorizonFM variant="right" />

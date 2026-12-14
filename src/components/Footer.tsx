@@ -54,7 +54,7 @@ export function Footer({ theme, onToggleTheme, onSignOut }: FooterProps) {
   };
 
   return (
-    <footer className="relative overflow-hidden metallic-divider-top bg-[#050812]/72 backdrop-blur-md text-slate-100">
+    <footer className="relative overflow-hidden metallic-divider-top bg-[#050812]/90 text-slate-100">
       <ParallaxHorizon speed={-0.65} className="opacity-45">
         <GlowHorizonFM variant="bottom" />
       </ParallaxHorizon>
@@ -66,7 +66,7 @@ export function Footer({ theme, onToggleTheme, onSignOut }: FooterProps) {
 
       <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16">
         {/* Part A: Closing CTA Band with Compact Tilted 3D Editor Panel */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-12 sm:pb-16 border-b border-white/10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-12 sm:pb-16 metallic-divider">
           <Reveal variant="up" reverseVariant="drop" className="lg:col-span-7 space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-sky-400/30 bg-[#0D1529] text-xs font-mono-tabular text-sky-300">
               <span aria-hidden="true">&lt;*/&gt;</span>

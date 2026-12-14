@@ -1,5 +1,6 @@
 import { ArrowUpRight, ExternalLink, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CERTIFICATES, type CertificateItem } from '../data/portfolioData';
 import { ParallaxHorizon, ParallaxLayer } from './ParallaxLayer';
 import { Reveal } from './Reveal';
@@ -21,7 +22,7 @@ export function CertificatesSection() {
   return (
     <section
       id="certificates"
-      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/80 dark:bg-[#050812]/58 backdrop-blur-md"
+      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/92 dark:bg-[#050812]/82"
     >
       <ParallaxHorizon speed={-0.65} className="opacity-20 dark:opacity-40">
         <GlowHorizonFM variant="top" />
@@ -116,74 +117,77 @@ export function CertificatesSection() {
         </Reveal>
       </div>
 
-      {activeCert && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="cert-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
-          onClick={() => setActiveCert(null)}
-        >
+      {activeCert &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="w-full max-w-3xl max-h-[90vh] metallic-frame"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cert-modal-title"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
+            onClick={() => setActiveCert(null)}
           >
-            <div className="w-full max-h-[calc(90vh-4px)] overflow-y-auto metallic-frame-inner p-5 sm:p-6 space-y-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <p className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
-                  {activeCert.issuer} · {activeCert.issuedOn}
-                </p>
-                <h3
-                  id="cert-modal-title"
-                  className="font-display text-lg sm:text-xl font-semibold text-slate-900 dark:text-slate-100"
-                >
-                  {activeCert.title}
-                </h3>
-              </div>
-              <MetallicButton
-                size="icon"
-                viewMode="icon"
-                onClick={() => setActiveCert(null)}
-                ariaLabel="Close certificate preview"
-                icon={<X className="w-4 h-4 text-white" />}
-              />
-            </div>
+            <div
+              className="w-full max-w-3xl max-h-[90vh] metallic-frame"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-full max-h-[calc(90vh-4px)] overflow-y-auto metallic-frame-inner p-5 sm:p-6 space-y-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
+                      {activeCert.issuer} · {activeCert.issuedOn}
+                    </p>
+                    <h3
+                      id="cert-modal-title"
+                      className="font-display text-lg sm:text-xl font-semibold text-slate-900 dark:text-slate-100"
+                    >
+                      {activeCert.title}
+                    </h3>
+                  </div>
+                  <MetallicButton
+                    size="icon"
+                    viewMode="icon"
+                    onClick={() => setActiveCert(null)}
+                    ariaLabel="Close certificate preview"
+                    icon={<X className="w-4 h-4 text-white" />}
+                  />
+                </div>
 
-            <div className="metallic-image-frame">
-              <div className="metallic-image-inner max-h-[540px] flex items-center justify-center p-2">
-                <img
-                  src={activeCert.previewImage}
-                  alt={`${activeCert.title} certificate preview`}
-                  referrerPolicy="no-referrer"
-                  className="max-h-[500px] w-auto object-contain"
-                />
+                <div className="metallic-image-frame">
+                  <div className="metallic-image-inner max-h-[540px] flex items-center justify-center p-2">
+                    <img
+                      src={activeCert.previewImage}
+                      alt={`${activeCert.title} certificate preview`}
+                      referrerPolicy="no-referrer"
+                      className="max-h-[500px] w-auto object-contain"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <MetallicButton
+                    href={activeCert.pdfPath}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    size="sm"
+                    label="Open Original PDF"
+                    icon={<ExternalLink className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />}
+                  />
+                  <MetallicButton
+                    href={activeCert.verifyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    size="sm"
+                    active
+                    label={activeCert.verifyLabel}
+                    icon={<ArrowUpRight className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />}
+                  />
+                </div>
               </div>
             </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <MetallicButton
-                href={activeCert.pdfPath}
-                target="_blank"
-                rel="noopener noreferrer"
-                size="sm"
-                label="Open Original PDF"
-                icon={<ExternalLink className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />}
-              />
-              <MetallicButton
-                href={activeCert.verifyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                size="sm"
-                active
-                label={activeCert.verifyLabel}
-                icon={<ArrowUpRight className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />}
-              />
-            </div>
-          </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

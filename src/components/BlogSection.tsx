@@ -1,5 +1,6 @@
 import { Bookmark, BookOpen, Search, X } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BLOG_POSTS } from '../data/portfolioData';
 import {
   filterBlogPosts,
@@ -121,7 +122,7 @@ export function BlogSection() {
   return (
     <section
       id="blog"
-      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/80 dark:bg-[#050812]/58 backdrop-blur-md"
+      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/92 dark:bg-[#050812]/82"
     >
       <ParallaxHorizon speed={-0.6} className="opacity-15 dark:opacity-35">
         <GlowHorizonFM variant="top" />
@@ -290,14 +291,16 @@ export function BlogSection() {
       </div>
 
       {/* Interactive Blog Reader Modal */}
-      {activePost && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="blog-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
-          onClick={() => setActivePost(null)}
-        >
+      {activePost &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="blog-modal-title"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
+            onClick={() => setActivePost(null)}
+          >
           <div
             className="w-full max-w-3xl max-h-[90vh] metallic-frame"
             onClick={(e) => e.stopPropagation()}
@@ -441,8 +444,9 @@ export function BlogSection() {
             </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </section>
   );
 }

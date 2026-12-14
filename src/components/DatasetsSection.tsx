@@ -7,7 +7,7 @@ export function DatasetsSection() {
   return (
     <section
       id="datasets"
-      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/80 dark:bg-[#080E1C]/62 backdrop-blur-md bg-arch-grid"
+      className="relative overflow-x-clip py-12 sm:py-14 metallic-divider bg-white/92 dark:bg-[#080E1C]/84 bg-arch-grid"
     >
       <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <Reveal variant="scale" reverseVariant="skew">

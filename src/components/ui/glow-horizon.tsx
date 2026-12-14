@@ -1,131 +1,39 @@
 'use client';
 
-import { motion } from 'motion/react';
-
-const EASE = [0.16, 1, 0.3, 1] as const;
-const DURATION = 2;
-
 export type GlowHorizonVariant = 'top' | 'bottom' | 'left' | 'right';
-
-const VARIANTS: Record<
-  GlowHorizonVariant,
-  {
-    axis: 'x' | 'y';
-    scaleAxis: 'scaleX' | 'scaleY';
-    enterPct: string;
-    restPct: string;
-  }
-> = {
-  top: { axis: 'y', scaleAxis: 'scaleY', enterPct: '-100%', restPct: '-50%' },
-  bottom: { axis: 'y', scaleAxis: 'scaleY', enterPct: '100%', restPct: '50%' },
-  left: { axis: 'x', scaleAxis: 'scaleX', enterPct: '100%', restPct: '50%' },
-  right: { axis: 'x', scaleAxis: 'scaleX', enterPct: '-100%', restPct: '-50%' },
-};
 
 export interface GlowHorizonProps {
   className?: string;
   variant?: GlowHorizonVariant;
 }
 
+const POSITION_BY_VARIANT: Record<GlowHorizonVariant, string> = {
+  top: '50% -18%',
+  bottom: '50% 118%',
+  left: '-14% 50%',
+  right: '114% 50%',
+};
+
 export default function GlowHorizonFM({
   className,
   variant = 'top',
 }: GlowHorizonProps) {
-  const { axis, scaleAxis, enterPct, restPct } = VARIANTS[variant];
+  const origin = POSITION_BY_VARIANT[variant];
 
   return (
-    <motion.div
+    <div
       aria-hidden="true"
       className={
-        'pointer-events-none select-none absolute w-full h-full ' + (className ?? '')
+        'pointer-events-none select-none absolute inset-0 w-full h-full ' +
+        (className ?? '')
       }
-      style={{ isolation: 'isolate' }}
-      initial={{
-        [axis]: enterPct,
-        [scaleAxis]: 1.5,
-        opacity: 0,
-        filter: 'blur(15px)',
-      }}
-      animate={{
-        [axis]: restPct,
-        [scaleAxis]: 1,
-        opacity: 1,
-        filter: 'blur(0px)',
-      }}
-      transition={{ duration: DURATION, ease: EASE }}
-    >
-      <Arc
-        variant={variant}
-        color="#FFFFFF"
-        size="132%"
-        boxShadow="0px -4px 23px 0px #ffffffb5"
-        delay={1.2}
-      />
-      <Arc
-        variant={variant}
-        color="#A558FB"
-        size="120%"
-        initialOffset="10%"
-        blur={31}
-        delay={0.6}
-      />
-      <Arc
-        variant={variant}
-        color="#4922E5"
-        size="124%"
-        initialOffset="10%"
-        blur={21}
-        delay={0}
-      />
-      <Arc
-        variant={variant}
-        color="#000"
-        size="120%"
-        initialOffset="10%"
-        blur={51}
-        delay={0}
-      />
-    </motion.div>
-  );
-}
-
-function Arc({
-  variant,
-  color,
-  size,
-  initialOffset,
-  blur,
-  boxShadow,
-  delay,
-}: {
-  variant: GlowHorizonVariant;
-  color: string;
-  size: string;
-  initialOffset?: string;
-  blur?: number;
-  boxShadow?: string;
-  delay: number;
-}) {
-  const scale = parseFloat(size) / 100;
-  const { axis, enterPct } = VARIANTS[variant];
-  const sign = enterPct.startsWith('-') ? -1 : 1;
-  const startPct = initialOffset
-    ? `${sign * Math.abs(parseFloat(initialOffset) - 50)}%`
-    : undefined;
-
-  return (
-    <motion.div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 rounded-[100%]"
       style={{
-        scale,
-        background: color,
-        ...(blur !== undefined && { filter: `blur(${blur}px)` }),
-        ...(boxShadow && { boxShadow }),
+        background: [
+          `radial-gradient(ellipse 68% 42% at ${origin}, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.16) 24%, transparent 56%)`,
+          `radial-gradient(ellipse 84% 56% at ${origin}, rgba(165, 88, 251, 0.56) 0%, rgba(165, 88, 251, 0.18) 38%, transparent 70%)`,
+          `radial-gradient(ellipse 98% 68% at ${origin}, rgba(73, 34, 229, 0.45) 0%, rgba(73, 34, 229, 0.14) 48%, transparent 78%)`,
+        ].join(', '),
       }}
-      initial={startPct ? { [axis]: startPct } : false}
-      animate={startPct ? { [axis]: 0 } : undefined}
-      transition={{ duration: DURATION, ease: EASE, delay }}
     />
   );
 }

@@ -18,9 +18,12 @@ import {
   useEffect,
   useState,
 } from 'react';
+import { BackgroundCircle } from './components/BackgroundCircle';
+import { ClipPathReveal } from './components/ClipPathReveal';
 import { BlogSection } from './components/BlogSection';
 import { CertificatesSection } from './components/CertificatesSection';
 import { ContactSection } from './components/ContactSection';
+import { CylinderCarouselSection } from './components/CylinderCarouselSection';
 import { DatasetsSection } from './components/DatasetsSection';
 import { EducationalSection } from './components/EducationalSection';
 import {
@@ -598,8 +601,9 @@ export default function App() {
           data-testid="aurora-auth-page"
           className="relative z-10 flex min-h-screen w-full bg-transparent selection:bg-white/30 p-2 transition-all duration-500 lg:h-screen lg:overflow-hidden lg:p-4 gap-2 lg:gap-4"
         >
-          {/* Left Column: Pure Video Hero (no dark overlay or tint mask over video) */}
-          <section className="hidden lg:flex w-[52%] relative flex-col items-center justify-end pb-32 px-12 rounded-3xl overflow-hidden shadow-2xl h-full border border-white/10">
+          {/* Left Column: Pure Video Hero with Liquid Metallic Chrome Border */}
+          <section className="hidden lg:flex w-[52%] h-full metallic-frame">
+            <div className="relative w-full h-full flex flex-col items-center justify-end pb-32 px-12 rounded-[14px] overflow-hidden bg-black">
             <video
               autoPlay
               muted
@@ -610,7 +614,7 @@ export default function App() {
               <source src={UPLOADED_BG_VIDEO_SRC} type="video/mp4" />
             </video>
 
-            <ParallaxLayer speed={0.28} rangePx={26} className="z-10 w-full max-w-xs">
+            <ParallaxLayer speed={0.22} rangePx={20} className="z-10 w-full max-w-xs">
               <motion.div
                 variants={heroContainerVariants}
                 initial="hidden"
@@ -638,10 +642,12 @@ export default function App() {
                 </motion.div>
               </motion.div>
             </ParallaxLayer>
+            </div>
           </section>
 
-          {/* Right Column: Translucent Sign Up / OAuth Form showing live video background + Parallax GlowHorizon */}
-          <section className="relative overflow-hidden flex-1 flex flex-col items-center justify-center py-8 lg:py-6 px-4 sm:px-10 lg:px-12 xl:px-16 overflow-y-auto rounded-3xl border border-white/10 bg-[#04070E]/60 backdrop-blur-md">
+          {/* Right Column: Translucent Sign Up / OAuth Form with Liquid Metallic Border */}
+          <section className="flex-1 flex metallic-frame overflow-hidden">
+            <div className="relative w-full h-full flex flex-col items-center justify-center py-8 lg:py-6 px-4 sm:px-10 lg:px-12 xl:px-16 overflow-y-auto rounded-[14px] bg-[#04070E]/86">
             <ParallaxHorizon speed={-0.5} className="opacity-35">
               <GlowHorizonFM variant="bottom" />
             </ParallaxHorizon>
@@ -804,6 +810,7 @@ export default function App() {
               </div>
               </motion.div>
             </ParallaxLayer>
+            </div>
           </section>
         </main>
       </div>
@@ -845,57 +852,64 @@ export default function App() {
   // Page 3: Main Portfolio Details + Welcome/Gratitude Top Section + Private Navbar Profile + Footer over MP4 Background + GlowHorizon
   return (
     <ScrollDirectionProvider>
-      <div className="relative min-h-screen w-full overflow-x-clip flex flex-col bg-transparent text-[#0F172A] dark:text-[#F1F5F9] transition-colors duration-200 portfolio-pop-in">
+      <div className="relative min-h-screen w-full overflow-x-clip flex flex-col bg-[#04060B] text-[#0F172A] dark:text-[#F1F5F9] transition-colors duration-200">
         <VideoBackground />
         {gmpQuotaExceeded && <MapsQuotaBanner />}
 
-        <div className="relative z-10 flex-1 flex flex-col">
+        <ClipPathReveal className="relative z-10 flex-1 flex flex-col">
+          <BackgroundCircle />
+
           <Navbar
             theme={theme}
             onToggleTheme={handleToggleTheme}
             profileBadge={profileBadge}
             onOpenProfile={() => setProfileModalOpen(true)}
           />
-          <main id="main" className="flex-1 overflow-x-clip">
-            {/* Top Welcome & Gratitude Quote + Private Session Card */}
-            <WelcomeTopSection
-              user={user}
-              isOwner={isOwner}
-              onGoogleOAuthSwitch={() => void handleOAuth('google')}
-              onSignOut={() => void handleSignOut()}
-              oauthBusy={submitting}
-              profileBadge={profileBadge}
-              onOpenProfile={() => setProfileModalOpen(true)}
-            />
-            {/* 1. Hero / Personal Overview */}
-            <HeroSection theme={theme} onToggleTheme={handleToggleTheme} />
-            {/* 2. Personal Info & Resume */}
-            <PersonalInfoSection />
-            {/* 3. Academic Foundation */}
-            <EducationalSection />
-            {/* 4. Technical Stack */}
-            <TechnicalSkillsSection />
-            {/* 5. Verified Credentials */}
-            <CertificatesSection />
-            {/* 6. Engineering Projects */}
-            <ProjectsSection />
-            {/* 7. Datasets & Analytics */}
-            <DatasetsSection />
-            {/* 8. Campus Leadership & Personal Skills */}
-            <ExtracurricularSection />
-            {/* 9. Hobbies & Interests */}
-            <HobbiesSection />
-            {/* 10. Writing & Blogs */}
-            <BlogSection />
-            {/* 11. Contact Me */}
-            <ContactSection />
-          </main>
-          <Footer
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-            onSignOut={() => void handleSignOut()}
-          />
-        </div>
+
+          <div className="relative z-10 flex-1 flex flex-col pt-[78px]">
+            <main id="main" className="flex-1 overflow-x-clip">
+                {/* Top Welcome & Gratitude Quote + Private Session Card */}
+                <WelcomeTopSection
+                  user={user}
+                  isOwner={isOwner}
+                  onGoogleOAuthSwitch={() => void handleOAuth('google')}
+                  onSignOut={() => void handleSignOut()}
+                  oauthBusy={submitting}
+                  profileBadge={profileBadge}
+                  onOpenProfile={() => setProfileModalOpen(true)}
+                />
+                {/* 1. Hero / Personal Overview */}
+                <HeroSection theme={theme} onToggleTheme={handleToggleTheme} />
+                {/* 2. Personal Info & Resume */}
+                <PersonalInfoSection />
+                {/* 3. Academic Foundation */}
+                <EducationalSection />
+                {/* 4. Technical Stack */}
+                <TechnicalSkillsSection />
+                {/* 5. Verified Credentials */}
+                <CertificatesSection />
+                {/* 6. Engineering Projects */}
+                <ProjectsSection />
+                {/* 6b. 3D Tilted Cylinder Carousel */}
+                <CylinderCarouselSection theme={theme} />
+                {/* 7. Datasets & Analytics */}
+                <DatasetsSection />
+                {/* 8. Campus Leadership & Personal Skills */}
+                <ExtracurricularSection />
+                {/* 9. Hobbies & Interests */}
+                <HobbiesSection />
+                {/* 10. Writing & Blogs */}
+                <BlogSection />
+                {/* 11. Contact Me */}
+                <ContactSection />
+              </main>
+              <Footer
+                theme={theme}
+                onToggleTheme={handleToggleTheme}
+                onSignOut={() => void handleSignOut()}
+              />
+          </div>
+        </ClipPathReveal>
 
         <UserProfileModal
           open={profileModalOpen}
@@ -922,7 +936,7 @@ function StepItem({ number, text, active = false }: StepItemProps) {
       className={`flex items-center gap-3.5 px-4 py-3.5 rounded-2xl transition-colors ${
         active
           ? 'bg-white text-black border border-white'
-          : 'bg-white/10 backdrop-blur-md text-white border border-white/10'
+          : 'bg-[#090F1E]/80 text-white border border-white/15'
       }`}
     >
       <span

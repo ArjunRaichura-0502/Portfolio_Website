@@ -62,19 +62,21 @@ function PlacesAutocompleteField({
     if (!placesLibrary || !hostRef.current) return;
     const host = hostRef.current;
     const autocomplete = new placesLibrary.PlaceAutocompleteElement();
+    (autocomplete as HTMLElement & { placeholder?: string }).placeholder =
+      'Search city, area, or address...';
     const useDarkPalette =
       variant === 'signup' || document.documentElement.classList.contains('dark');
     if (useDarkPalette) {
       autocomplete.style.colorScheme = 'dark';
-      autocomplete.style.backgroundColor = '#0B1120';
+      autocomplete.style.backgroundColor = '#0F172A';
       autocomplete.style.color = '#f8fafc';
       autocomplete.style.borderRadius = '0.65rem';
-      autocomplete.style.setProperty('--gmp-mat-color-surface', '#0B1120');
+      autocomplete.style.setProperty('--gmp-mat-color-surface', '#0F172A');
       autocomplete.style.setProperty('--gmp-mat-color-on-surface', '#f8fafc');
-      autocomplete.style.setProperty('--gmp-mat-color-on-surface-variant', '#94a3b8');
+      autocomplete.style.setProperty('--gmp-mat-color-on-surface-variant', '#cbd5e1');
       autocomplete.style.setProperty(
         '--gmp-mat-color-outline-decorative',
-        'rgba(255, 255, 255, 0.14)'
+        'rgba(255, 255, 255, 0.22)'
       );
     }
     host.appendChild(autocomplete);
@@ -122,23 +124,23 @@ function PlacesAutocompleteField({
       autocomplete.removeEventListener('gmp-select', onPlaceSelect);
       host.innerHTML = '';
     };
-  }, [placesLibrary]);
+  }, [placesLibrary, variant]);
 
   return (
     <div
       className={
         variant === 'signup'
-          ? 'w-full rounded-xl border border-white/15 bg-[#0B1120]/90 px-2 py-1 [color-scheme:dark] [&>gmp-place-autocomplete]:[color-scheme:dark]'
-          : 'w-full rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#050812]/90 px-2 py-1 dark:[color-scheme:dark]'
+          ? 'w-full rounded-xl border border-white/25 bg-[#0F172A]/90 px-2 py-1 [color-scheme:dark] [&>gmp-place-autocomplete]:[color-scheme:dark]'
+          : 'w-full rounded-xl border border-slate-200 dark:border-white/20 bg-white dark:bg-[#0B1120]/90 px-2 py-1 dark:[color-scheme:dark]'
       }
       style={
         variant === 'signup'
           ? ({
               colorScheme: 'dark',
-              '--gmp-mat-color-surface': 'rgba(13, 19, 34, 0.92)',
+              '--gmp-mat-color-surface': 'rgba(15, 23, 42, 0.92)',
               '--gmp-mat-color-on-surface': '#f8fafc',
-              '--gmp-mat-color-on-surface-variant': '#94a3b8',
-              '--gmp-mat-color-outline-decorative': 'rgba(255, 255, 255, 0.14)',
+              '--gmp-mat-color-on-surface-variant': '#cbd5e1',
+              '--gmp-mat-color-outline-decorative': 'rgba(255, 255, 255, 0.22)',
             } as CSSProperties)
           : undefined
       }

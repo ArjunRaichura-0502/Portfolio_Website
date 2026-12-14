@@ -17,7 +17,7 @@ export function HeroSection({ theme, onToggleTheme }: HeroSectionProps) {
   return (
     <section
       id="top"
-      className="relative overflow-x-clip pt-6 pb-10 sm:pt-8 sm:pb-12 metallic-divider bg-white/80 dark:bg-[#050812]/58 backdrop-blur-md bg-hero-glow"
+      className="relative overflow-x-clip pt-6 pb-10 sm:pt-8 sm:pb-12 metallic-divider bg-white/92 dark:bg-[#050812]/82 bg-hero-glow"
     >
       <ParallaxHorizon speed={-0.65} className="opacity-20 dark:opacity-45">
         <GlowHorizonFM variant="top" />
@@ -121,7 +121,7 @@ export function HeroSection({ theme, onToggleTheme }: HeroSectionProps) {
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pt-6 border-t border-slate-200 dark:border-slate-800">
+        <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pt-6 metallic-divider-top">
           {KEY_METRICS.map((item) => (
             <div key={item.label} className="space-y-0.5">
               <p className="font-editorial text-2xl sm:text-3xl font-normal tracking-tight text-slate-900 dark:text-slate-100">
